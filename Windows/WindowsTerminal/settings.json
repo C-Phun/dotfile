@@ -8,12 +8,12 @@
     "keybindings": 
     [
         {
-            "id": null,
-            "keys": "alt+shift+down"
-        },
-        {
             "id": "Terminal.CopyToClipboard",
             "keys": "ctrl+c"
+        },
+        {
+            "id": null,
+            "keys": "alt+shift+down"
         },
         {
             "id": "Terminal.DuplicatePaneAuto",
@@ -110,6 +110,12 @@
                 "hidden": false,
                 "name": "Developer PowerShell for VS 18",
                 "source": "Windows.Terminal.VisualStudio"
+            },
+            {
+                "guid": "{5fb123f1-af88-5b5c-8953-d14a8def1978}",
+                "hidden": false,
+                "name": "PowerShell 7",
+                "source": "Windows.Terminal.PowershellCore"
             }
         ]
     },
