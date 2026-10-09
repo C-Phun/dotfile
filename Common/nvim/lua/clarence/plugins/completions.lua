@@ -49,7 +49,6 @@ return {
     opts = {
       keymap = {
         preset = 'enter',
-        ['<Esc>'] = { 'cancel', 'fallback' },
       },
 
       completion = {
