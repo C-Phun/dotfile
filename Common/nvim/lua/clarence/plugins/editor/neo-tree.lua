@@ -72,10 +72,6 @@ local nesting_rules_ = {
     files = { '%1%.zig.zon' },
     pattern = '(.*)%.zig$',
   },
-  -- ['.clang-format'] = {
-  --   files = { '%.clang-tidy' },
-  --   pattern = '%.clang%-format$'
-  -- },
   ['CMake'] = {
     files = { 'CMakeSettings.json' },
     pattern = 'CMakeLists%.txt$',
@@ -119,118 +115,138 @@ local nesting_rules_ = {
     files = { '%1%.meta', '%1%.uid', '%1%.import', '%1%.bak' },
     pattern = '^(.*)$',
   },
-  -- nest_meta_files,
 }
 
--- if kTermux then
-if false then
-  return {}
-else
-  return {
-    'nvim-neo-tree/neo-tree.nvim',
-    branch = 'v3.x',
-    dependencies = {
-      'nvim-lua/plenary.nvim',
-      'MunifTanjim/nui.nvim',
-      'echasnovski/mini.nvim',
-    },
-    lazy = false, -- neo-tree will lazily load itself
-    opts = function(_, opts)
-      local function on_move(data)
-        Snacks.rename.on_rename_file(data.source, data.destination)
-      end
-      local events = require 'neo-tree.events'
-      opts.event_handlers = opts.event_handlers or {}
-      vim.list_extend(opts.event_handlers, {
-        { event = events.FILE_MOVED, handler = on_move },
-        { event = events.FILE_RENAMED, handler = on_move },
-      })
-    end,
-    config = function()
-      local highlights = require 'neo-tree.ui.highlights'
-      require('neo-tree').setup {
-        nesting_rules = nesting_rules_,
-        filesystem = {
-          filtered_items = {
-            visible = true,
-          },
-          use_libuv_file_watcher = true,
-          default_component_configs = {
-            symlink_target = { enabled = true },
-          },
-          follow_current_file = {
-            enabled = true,
-            leave_dirs_open = false,
-          },
-          components = {
-            icon = function(config, node, state)
-              local icon = config.default or ' '
-              local padding = config.padding or ' '
-              local highlight = config.highlight or highlights.FILE_ICON
+return {
+  'nvim-neo-tree/neo-tree.nvim',
+  branch = 'v3.x',
+  lazy = false, -- neo-tree lazily loads itself
+  dependencies = {
+    'nvim-lua/plenary.nvim',
+    'MunifTanjim/nui.nvim',
+    'echasnovski/mini.nvim',
+    'nvim-tree/nvim-web-devicons',
+    'alessandropietrobelli/dotnet-tree.nvim',
+  },
+  config = function()
+    local highlights = require 'neo-tree.ui.highlights'
+    local events = require 'neo-tree.events'
 
-              if node.type == 'directory' then
-                highlight = highlights.DIRECTORY_ICON
-                if node:is_expanded() then
-                  if string.match(node.name, '^%.') then
-                    icon = '󰷏'
-                  else
-                    icon = config.folder_open
-                  end
+    local function on_move(data)
+      Snacks.rename.on_rename_file(data.source, data.destination)
+    end
+
+    -- Is the cwd a .NET solution?
+    local cwd = vim.fn.getcwd()
+    local has_sln = #vim.fn.globpath(cwd, '*.sln', false, true) > 0
+      or #vim.fn.globpath(cwd, '*.slnx', false, true) > 0
+
+    local setup_opts = {
+      -- always registered, so :Neotree dotnet-tree never errors
+      sources = { 'filesystem', 'buffers', 'git_status', 'dotnet-tree' },
+      nesting_rules = nesting_rules_,
+      filesystem = {
+        filtered_items = {
+          visible = true,
+        },
+        use_libuv_file_watcher = true,
+        default_component_configs = {
+          symlink_target = { enabled = true },
+        },
+        follow_current_file = {
+          enabled = true,
+          leave_dirs_open = false,
+        },
+        components = {
+          icon = function(config, node, state)
+            local icon = config.default or ' '
+            local padding = config.padding or ' '
+            local highlight = config.highlight or highlights.FILE_ICON
+
+            if node.type == 'directory' then
+              highlight = highlights.DIRECTORY_ICON
+              if node:is_expanded() then
+                if string.match(node.name, '^%.') then
+                  icon = '󰷏'
                 else
-                  local icon_m, hl, is_default = MiniIcons.get('directory', node.name)
-                  if icon_m ~= nil and is_default == false then
-                    icon = icon_m
-                  elseif string.match(node.name, '^%.') then
-                    icon = '󰉖'
-                  else
-                    icon = config.folder_closed
-                  end
+                  icon = config.folder_open
                 end
-              elseif node.type == 'file' then
-                local success, web_devicons = pcall(require, 'nvim-web-devicons')
-                if success then
-                  local devicon, hl = web_devicons.get_icon(node.name, node.ext)
-                  icon = devicon or icon
-                  highlight = hl or highlight
+              else
+                local icon_m, hl, is_default = MiniIcons.get('directory', node.name)
+                if icon_m ~= nil and is_default == false then
+                  icon = icon_m
+                elseif string.match(node.name, '^%.') then
+                  icon = '󰉖'
+                else
+                  icon = config.folder_closed
                 end
               end
-              return {
-                text = icon .. padding,
-                highlight = highlight,
-              }
-            end,
-          },
+            elseif node.type == 'file' then
+              local success, web_devicons = pcall(require, 'nvim-web-devicons')
+              if success then
+                local devicon, hl = web_devicons.get_icon(node.name, node.ext)
+                icon = devicon or icon
+                highlight = hl or highlight
+              end
+            end
+            return {
+              text = icon .. padding,
+              highlight = highlight,
+            }
+          end,
         },
-        event_handlers = {
-          {
-            event = 'file_open_requested',
-            handler = function()
-              require('neo-tree.command').execute { action = 'close' }
-            end,
-          },
+      },
+      event_handlers = {
+        {
+          event = 'file_open_requested',
+          handler = function()
+            require('neo-tree.command').execute { action = 'close' }
+          end,
+        },
+        { event = events.FILE_MOVED, handler = on_move },
+        { event = events.FILE_RENAMED, handler = on_move },
+      },
+    }
+
+    -- Only make dotnet-tree the default view inside a .NET solution
+    if has_sln then
+      setup_opts.default_source = 'dotnet-tree'
+      setup_opts.source_selector = {
+        winbar = true,
+        sources = {
+          { source = 'dotnet-tree', display_name = ' 󰘐 .NET' },
+          { source = 'filesystem', display_name = '  Files' },
         },
       }
-      vim.keymap.set('n', '<leader>e', '<cmd>Neotree toggle<cr>')
-      vim.keymap.set('n', '<leader>-', function()
-        local reveal_file = vim.fn.expand '%:p'
-        if reveal_file == '' then
-          reveal_file = vim.fn.getcwd()
+    end
+
+    require('neo-tree').setup(setup_opts)
+
+    vim.keymap.set('n', '<leader>e', '<cmd>Neotree toggle<cr>')
+
+    vim.keymap.set('n', '<leader>dt', '<cmd>Neotree dotnet-tree reveal<cr>', {
+      desc = 'Dotnet solution explorer',
+    })
+
+    vim.keymap.set('n', '<leader>-', function()
+      local reveal_file = vim.fn.expand '%:p'
+      if reveal_file == '' then
+        reveal_file = vim.fn.getcwd()
+      else
+        local f = io.open(reveal_file, 'r')
+        if f then
+          f.close(f)
         else
-          local f = io.open(reveal_file, 'r')
-          if f then
-            f.close(f)
-          else
-            reveal_file = vim.fn.getcwd()
-          end
+          reveal_file = vim.fn.getcwd()
         end
-        require('neo-tree.command').execute {
-          action = 'focus', -- OPTIONAL, this is the default value
-          source = 'filesystem', -- OPTIONAL, this is the default value
-          position = 'left', -- OPTIONAL, this is the default value
-          reveal_file = reveal_file, -- path to file or folder to reveal
-          reveal_force_cwd = true, -- change cwd without asking if needed
-        }
-      end, { desc = 'Open neo-tree at current file or working directory' })
-    end,
-  }
-end
+      end
+      require('neo-tree.command').execute {
+        action = 'focus',
+        source = 'filesystem',
+        position = 'left',
+        reveal_file = reveal_file,
+        reveal_force_cwd = true,
+      }
+    end, { desc = 'Open neo-tree at current file or working directory' })
+  end,
+}
