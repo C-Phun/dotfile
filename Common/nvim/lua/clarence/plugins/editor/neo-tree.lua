@@ -208,14 +208,13 @@ return {
       },
     }
 
-    -- Only make dotnet-tree the default view inside a .NET solution
+    -- In a .NET solution, show both views in the winbar (Files stays the default)
     if has_sln then
-      setup_opts.default_source = 'dotnet-tree'
       setup_opts.source_selector = {
         winbar = true,
         sources = {
-          { source = 'dotnet-tree', display_name = ' 󰘐 .NET' },
           { source = 'filesystem', display_name = '  Files' },
+          { source = 'dotnet-tree', display_name = ' 󰘐 .NET' },
         },
       }
     end
@@ -224,7 +223,7 @@ return {
 
     vim.keymap.set('n', '<leader>e', '<cmd>Neotree toggle<cr>')
 
-    vim.keymap.set('n', '<leader>dt', '<cmd>Neotree dotnet-tree reveal<cr>', {
+    vim.keymap.set('n', '<leader>r', '<cmd>Neotree dotnet-tree reveal<cr>', {
       desc = 'Dotnet solution explorer',
     })
 
